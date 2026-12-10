@@ -1,14 +1,12 @@
 # FedST-DynSpecRes
 
-Experiment and analysis code for the EAAI v6 revised manuscript. FedST-DynSpecRes predicts traffic flow on regional road graphs with a shared Chebyshev STGCN and a private rank-2 spatial residual. A sensor-average state at each hidden time step modulates its three Chebyshev terms. The static SpecRes variant uses the same residual with unit gates. Neither variant sends private parameters.
+Experiment and analysis code for the manuscript. FedST-DynSpecRes predicts traffic flow on regional road graphs with a shared Chebyshev STGCN and a private rank-2 spatial residual. A sensor-average state at each hidden time step modulates its three Chebyshev terms. The static SpecRes variant uses the same residual with unit gates. Neither variant sends private parameters.
 
 ## Reproduce the published results without training
 
-Use Python 3.9 or later on Linux or WSL. The published run used Python 3.9.25, PyTorch 2.8.0 with CUDA 12.8, NumPy 2.0.0, SciPy 1.13.1, Matplotlib 3.9.2 and an RTX 3060 Ti. The statistics and figure scripts use only CPU resources. Copy the author-supplied frozen artifact tree into frozen/ to run this section; it is separate from the Git source checkout. The retraining workflow below starts from the upstream PeMS files and does not require that tree.
+Use Python 3.9 or later on Linux or WSL. The published run used Python 3.9.25, PyTorch 2.8.0 with CUDA 12.8, NumPy 2.0.0, SciPy 1.13.1, Matplotlib 3.9.2 and an RTX 3060 Ti. Run these commands from the project root. The statistics and figure scripts use only CPU resources. Copy the frozen-evaluation artifact tree into frozen/ to run this section; it is separate from the Git source checkout. The retraining workflow below starts from the upstream PeMS files and does not require that tree.
 
 ~~~bash
-git clone https://github.com/sdxy-ai/FedST-DynSpecRes.git
-cd FedST-DynSpecRes
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install numpy==2.0.0 scipy==1.13.1 matplotlib==3.9.2
@@ -16,7 +14,7 @@ python -B tools/replay_statistics.py --family all
 python -B tools/plot_replication.py
 ~~~
 
-The first script reruns the original city-stratified Diebold?Mariano and Newey?West HAC calculation, the 2,000-replicate circular 288-step block bootstrap, and family-wise Holm correction. It uses the released per-client, per-window error series, checks their SHA256, and compares the recomputed estimates, confidence intervals and p-values against the archived CSV. Its default output is outputs/statistics. The figure script recreates the updated three-seed data panels in Figures 1 and 6, with sample standard deviations, under outputs/figures. The six original vector PDFs are in the Overleaf v6 revised archive. The optional artifact tree is indexed by manuscript item below.
+The first script reruns the original city-stratified Diebold?Mariano and Newey?West HAC calculation, the 2,000-replicate circular 288-step block bootstrap, and family-wise Holm correction. It uses the released per-client, per-window error series, checks their SHA256, and compares the recomputed estimates, confidence intervals and p-values against the archived CSV. Its default output is outputs/statistics. The figure script recreates the updated three-seed data panels in Figures 1 and 6, with sample standard deviations, under outputs/figures. The manuscript includes the original vector figures. The optional artifact tree is indexed by manuscript item below.
 
 ## Train and evaluate from the raw data
 
@@ -29,11 +27,11 @@ python -B reference/smoke_test.py
 python -B tools/prepare_data.py --download
 ~~~
 
-For offline setup, use **python -B tools/prepare_data.py --source-root /path/to/extracted_data** instead. Place the nine files in that source directory at the relative paths in [data_sources.json](data_sources.json). The setup script checks byte counts and SHA256. PeMS04 and PeMS08 come from [ASTGCN](https://github.com/wanhuaiyu/ASTGCN/tree/master/data). PeMS03 and PeMS07 come from the pinned [ASTGNN revision](https://github.com/guoshnBJTU/ASTGNN/tree/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data). The raw data are obtained from the sources above. The scripts derive the METIS memberships, local weighted adjacencies and TRAIN normalization statistics from those files. An optional local frozen bundle can provide the archived partitions instead.
+For offline setup, use **python -B tools/prepare_data.py --source-root /path/to/extracted_data** instead. Place the nine files in that source directory at the relative paths in [data_sources.json](data_sources.json). The setup script checks byte counts and SHA256. PeMS04 and PeMS08 come from ASTGCN. PeMS03 and PeMS07 come from the ASTGNN revision pinned in the data manifest. The raw data are obtained from the sources above. The scripts derive the METIS memberships, local weighted adjacencies and TRAIN normalization statistics from those files. An optional local frozen bundle can provide the archived partitions instead.
 
 Each city contributes four disjoint local graphs. Edges that cross region boundaries are excluded from the model. The two data-rich clients per city use all available training history. The two cold-start clients use only the last 864 training steps. Chronological TRAIN/DEV/TEST splits are 60%/20%/20%. A window comprises 12 inputs and 12 future steps, all drawn from one split. Flow is channel 0, sampled every 5 minutes. Mean and standard deviation come from each client's available TRAIN segment.
 
-Train on a clean clone from the repository root. Run these commands in sequence. Each command writes its own outputs beside its launch script in research/PhD_Study3. Check that the training cohorts have completed 50 rounds before continuing. The multi-seed parent cohorts share the same seed-73 partition. Optimization seeds are 73, 74 and 75.
+Run the following from the project root after extracting the source package. Run these commands in sequence. Each command writes its own outputs beside its launch script in research/PhD_Study3. Check that the training cohorts have completed 50 rounds before continuing. The multi-seed parent cohorts share the same seed-73 partition. Optimization seeds are 73, 74 and 75.
 
 ~~~bash
 export PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=0
@@ -56,11 +54,11 @@ Training uses L1 loss, 50 communication rounds, two local epochs, logical batch 
 
 Each run selects the first round with minimum 8-client mean DEV MAE under that cohort's selection protocol. Historical checkpoints retain historical DEV precision and round choices. Newer cohorts use FP32 DEV selection. TEST replay is pure FP32 after selection is frozen. Overall MAE, RMSE and H3/H6/H12 are eight-client macro-averages in raw flow units. Rich and scarce MAE each average four client scores. H3/H6/H12 are pointwise forecast horizons. The PeMS03+07 results use retraining within the new city pair.
 
-## Manuscript-to-artifact map
+## Experiment artifacts
 
 The paths below identify the tables and statistics produced by the linked experiment source directories. In the archived artifact tree, they are relative to frozen/research/PhD_Study3/. Recomputed runs write to the corresponding experiment folder in the source checkout.
 
-| EAAI v6 item | Experiment | Frozen result |
+| Manuscript item | Experiment | Frozen result |
 |---|---|---|
 | Table 1, Fig. 1(a) | Narrow PeMS04+08, three seeds, v1?v4_full and frozen TEST | `fedst_traffic_final_test/table1_core_3seed.csv`, `fedst_traffic_final_test/test_metrics.csv` |
 | Table 2, Figs. 2?3 | Narrow seed-73 baselines and uplink, with the frozen cross-city comparison for Fig. 2(b) | `fedst_traffic_v7_q2_baselines_sig/expanded_test_table.csv`, `fedst_traffic_final_test/table3.csv` |

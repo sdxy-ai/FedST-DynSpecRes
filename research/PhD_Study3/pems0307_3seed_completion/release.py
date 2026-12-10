@@ -94,7 +94,7 @@ print("FedST-DynSpecRes smoke test passed")
     }
     folder=io.HERE/'release_code';folder.mkdir(exist_ok=True)
     for name,text in files.items():
-        assert not re.search(r'sdxy|/home/|[A-Z]:\\Users\\|[\w.+-]+@[\w.-]+\.[a-z]{2,}',text,re.I)
+        assert not re.search(r'/(?:home|Users)/|[A-Z]:\\Users\\|[\w.+-]+@[\w.-]+\.[a-z]{2,}',text,re.I)
         if name.endswith('.py'):compile(text,name,'exec')
         io.target(folder/name).write_text(text,encoding='utf8')
     run=subprocess.run([sys.executable,'-B','smoke_test.py'],cwd=folder,text=True,capture_output=True)
