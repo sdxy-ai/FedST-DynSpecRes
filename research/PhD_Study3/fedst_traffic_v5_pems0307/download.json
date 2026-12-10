@@ -1,0 +1,42 @@
+{
+  "files": [
+    {
+      "url": "https://raw.githubusercontent.com/guoshnBJTU/ASTGNN/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data/PEMS03/PEMS03.csv",
+      "path": "data/PEMS03/PEMS03.csv",
+      "bytes": 11994,
+      "sha256": "b978bc1fee8172ac0bb02e6478f0376b68d172ee88c0c3121c60241e42c89fc6",
+      "git_blob_sha1": "00dec00c904e85045f41fd5325eccbbbdf30e70d"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/guoshnBJTU/ASTGNN/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data/PEMS03/PEMS03.txt",
+      "path": "data/PEMS03/PEMS03.txt",
+      "bytes": 2862,
+      "sha256": "553bd79618c1e7eb195b467b5a3114d44c5adb43f7ab8b19789fd9dfaa43c439",
+      "git_blob_sha1": "4d5aacb57797d3d701a890e7a91d2f7458646531"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/guoshnBJTU/ASTGNN/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data/PEMS03/PEMS03.npz",
+      "path": "data/PEMS03/PEMS03.npz",
+      "bytes": 15800415,
+      "sha256": "34859517425eded66a0014db63de54b95d0428c38890741a1710ed4d3b043de8",
+      "git_blob_sha1": "b4487154fc9611a3bf9856b0aad34efa610ea8ae"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/guoshnBJTU/ASTGNN/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data/PEMS07/PEMS07.csv",
+      "path": "data/PEMS07/PEMS07.csv",
+      "bytes": 15016,
+      "sha256": "f7d127ebf976f1e2d93dc7d7275cef6d8c4c1828c7c8bfbaf3ee1254491314f1",
+      "git_blob_sha1": "0a5a3bb0b5a1510fbe424fe7887f31ea2e178fbc"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/guoshnBJTU/ASTGNN/9c2e19b98c4cedf1f35214d8789685b6381b3aad/data/PEMS07/PEMS07.npz",
+      "path": "data/PEMS07/PEMS07.npz",
+      "bytes": 43705518,
+      "sha256": "a07887e610aa986276209bc9384d14ed7858fdcad1ded67f53dca19eb828600b",
+      "git_blob_sha1": "28c547f80eb8804d3e378168c80f77f82db2680a"
+    }
+  ],
+  "total_bytes": 59535805,
+  "seconds": 1443.2964600649996,
+  "complete": true
+}
