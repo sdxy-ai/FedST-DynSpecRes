@@ -94,7 +94,7 @@ def main():
  if (HERE/'run_manifest.json').exists():raise RuntimeError('Refusing overwrite')
  torch.set_num_threads(2);torch.backends.cudnn.benchmark=True;torch.backends.cuda.matmul.allow_tf32=True;torch.backends.cudnn.allow_tf32=True
  assert '3060 Ti' in torch.cuda.get_device_name(0) and torch.cuda.is_bf16_supported();clients=prepare();seed(73);initial=cpu_state(STGCN());checks=startup(clients,initial)
- files=[HERE/'run.py',HERE/'PROTOCOL.md',OLD/'run.py',ROOT/'openfgl/flcore/fedbeso/operator.py',ROOT/'openfgl/flcore/fedsla_xn/revision.py']
+ files=[HERE/'run.py',HERE/'PROTOCOL.md',OLD/'run.py',ROOT/'traffic_utils/partition.py',ROOT/'traffic_utils/federation.py']
  js('run_manifest.json',dict(seed=73,hidden=H,batch=BATCH,target_rounds=50,local_epochs=2,prox_mu=.01,residual_rank=2,residual_lambda=.001,bfloat16=True,checks=checks,test_values_decoded=0,source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}))
  start=time.perf_counter();deadline=start+int(os.environ.get('FEDST_TIME_LIMIT', '900'));states={}
  for arm in ARMS:

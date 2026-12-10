@@ -7,8 +7,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];sys.path.insert(0,str(ROOT))
-from openfgl.flcore.fedbeso import metis_membership
-from openfgl.flcore.fedsla_xn.revision import cpu_state,average_shared
+from traffic_utils.partition import metis_membership
+from traffic_utils.federation import cpu_state, average_shared
 ARMS=['temporal','local','fedavg','specpers'];BATCH=512
 def js(name,x):(HERE/name).write_text(json.dumps(x,indent=2),encoding='utf-8')
 def append(path,rows):
@@ -123,7 +123,7 @@ def main():
  if (HERE/'run_manifest.json').exists():raise RuntimeError('Refusing overwrite')
  torch.set_num_threads(2);torch.backends.cudnn.benchmark=True;torch.backends.cuda.matmul.allow_tf32=True;torch.backends.cudnn.allow_tf32=True
  assert '3060 Ti' in torch.cuda.get_device_name(0);prefix,adj,membership,audit=prepare();seed(73)
- files=[HERE/'run.py',HERE/'PROTOCOL.md',ROOT/'openfgl/flcore/fedbeso/operator.py',ROOT/'openfgl/flcore/fedsla_xn/revision.py']
+ files=[HERE/'run.py',HERE/'PROTOCOL.md',ROOT/'traffic_utils/partition.py',ROOT/'traffic_utils/federation.py']
  js('run_manifest.json',dict(seed=73,hidden=8,batch=BATCH,epochs_per_round=2,rounds=50,gpu=torch.cuda.get_device_name(0),test_values_decoded=0,tf32=True,source_sha256={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}))
  begin=time.perf_counter();deadline=begin+900;results=[]
  a=setting_run('A',prefix,adj,membership,audit,deadline);results.append(a)

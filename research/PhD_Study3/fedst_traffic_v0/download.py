@@ -9,7 +9,7 @@ for name in ['pems08.npz','distance.csv']:
  remaining=120-(time.monotonic()-start)
  if remaining<=0:raise TimeoutError('120 second download budget')
  digest=hashlib.sha256();size=0
- with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'OpenFGL-research/1.0'}),timeout=remaining) as response:
+ with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TrafficForecasting/1.0'}),timeout=remaining) as response:
   advertised=response.headers.get('Content-Length')
   if advertised and total+int(advertised)>maximum:raise RuntimeError('50MB download cap')
   final=response.url

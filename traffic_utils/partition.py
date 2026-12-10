@@ -1,4 +1,4 @@
-"""METIS partitioning helper from OpenFGL."""
+"""METIS partitioning helper."""
 import numpy as np
 import torch
 from torch_geometric.utils import to_undirected

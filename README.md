@@ -72,4 +72,4 @@ The paths below identify the tables and statistics produced by the linked experi
 
 The SpecRes rows in Table 5 use the v2 DualRes cohort. The core three-seed rows in Table 1 use the v3 and v4_full DynSpecRes cohorts. Format numbers directly from the full-precision CSVs to avoid double rounding.
 
-The [reference](reference) directory contains the compact model implementation and synthetic smoke test. The historical runners retain the full baseline, evaluation and aggregation code. The bundled OpenFGL helpers retain their upstream [license](LICENSE). Use the dataset terms at the source repositories for the raw PeMS files.
+The [reference](reference) directory contains the compact model implementation and synthetic smoke test. The historical runners retain the full baseline, evaluation and aggregation code. The bundled utilities retain their upstream [license](LICENSE). Use the dataset terms at the source repositories for the raw PeMS files.

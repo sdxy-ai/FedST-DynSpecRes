@@ -64,7 +64,7 @@ def main():
  if MICROBATCH==256:
   torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats();checks['memory_preflight']=memory_trial(clients,templates,256)
  checks['logical_batch']=1024;checks['physical_microbatch']=MICROBATCH;torch.cuda.empty_cache();preflight_seconds=time.perf_counter()-preflight_start
- files=[HERE/'run.py',HERE/'data.py',HERE/'PROTOCOL.md',HERE/'download.json',PREVIOUS/'run.py',PREVIOUS/'PROTOCOL.md',PREVIOUS/'summary.json',s.HERE/'run.py',s.p.HERE/'run.py',v.HERE/'run.py',v.OLD/'run.py',ROOT/'openfgl/flcore/fedbeso/operator.py',ROOT/'openfgl/flcore/fedsla_xn/revision.py',HERE/'client_stats.csv',HERE/'data_audit.json',HERE/'mapping_checks.json',HERE/'partition_PEMS03.npz',HERE/'partition_PEMS07.npz']
+ files=[HERE/'run.py',HERE/'data.py',HERE/'PROTOCOL.md',HERE/'download.json',PREVIOUS/'run.py',PREVIOUS/'PROTOCOL.md',PREVIOUS/'summary.json',s.HERE/'run.py',s.p.HERE/'run.py',v.HERE/'run.py',v.OLD/'run.py',ROOT/'traffic_utils/partition.py',ROOT/'traffic_utils/federation.py',HERE/'client_stats.csv',HERE/'data_audit.json',HERE/'mapping_checks.json',HERE/'partition_PEMS03.npz',HERE/'partition_PEMS07.npz']
  hashes={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in files};rounds=0;elapsed=preflight_seconds;times=[]
  if args.resume:
   ck=torch.load(HERE/'latest_training.pt',map_location='cpu',weights_only=False);assert ck['source_sha256']==hashes;restore(states,ck);rounds=ck['rounds'];elapsed=ck['elapsed_seconds']+5;times=ck['times']

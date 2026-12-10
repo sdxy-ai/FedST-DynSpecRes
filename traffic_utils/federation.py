@@ -1,4 +1,4 @@
-"""Model snapshot and weighted aggregation helpers from OpenFGL."""
+"""Model snapshot and weighted aggregation helpers."""
 import torch
 
 
