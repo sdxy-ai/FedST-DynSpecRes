@@ -28,7 +28,7 @@ With Matplotlib and NumPy installed, run:
 python -B tools/plot_replication.py
 ```
 
-Figure 2(a/b) uses S1 Tables 1 and 4, whose horizon means and sample SDs are supplied to three decimals. Figure 7(a/b) uses the full-precision S1 Figure 7 CSV, with sample SD error bars. Add `--labels` for directly rounded two-decimal DynSpecRes mean labels. The panel order is PeMS04 + PeMS08 and PeMS03 + PeMS07. The data-panel reproductions are written to `outputs/figures/fig2_horizon_scaling.{pdf,png}` and `outputs/figures/fig7_wide_backbone_scaling.{pdf,png}`.
+Figure 2(a/b) uses S1 Tables 1 and 4, whose horizon means and sample SDs are supplied to three decimals. Figure 7(a/b) uses the full-precision S1 Figure 7 CSV, with sample SD error bars. Add `--labels` for the two-decimal DynSpecRes labels only. Use `--paper` to show the manuscript's 18 labels in Figure 7: FedAvg and DynSpecRes in panel (a), and all four methods in panel (b). All labels come directly from the full-precision S1 means. The panel order is PeMS04 + PeMS08 and PeMS03 + PeMS07. The data-panel reproductions are written to `outputs/figures/fig2_horizon_scaling.{pdf,png}` and `outputs/figures/fig7_wide_backbone_scaling.{pdf,png}`.
 
 For full-precision Figure 2 inputs, pass `--frozen /path/to/frozen` to the plot command. The path must contain `research/PhD_Study3/` with the Figure 2 archive files below. Figure 7 continues to use S1.
 
@@ -87,4 +87,6 @@ Historical paths are relative to `research/PhD_Study3/` in a run tree, or that s
 | Table A.1 | Manuscript baseline implementation settings. |
 | Table A.2 | `reported_results/Table_A2.csv`; `fedst_traffic_v9_eaai_overnight/p2_tuning_summary.csv` and `p2_test_table.csv` |
 
-For three-day PeMS03 + PeMS07 clients, dynamic minus static MAE is +0.493 on the narrow backbone and −0.651 on the wide backbone. Table 3 uses baseline minus method, so the signs are reversed. Round directly from full precision when computing display labels. The bundled third-party utilities retain their upstream [license](LICENSE).
+For three-day PeMS03 + PeMS07 clients, dynamic minus static MAE is +0.493 on the narrow backbone and −0.651 on the wide backbone. Table 3 uses baseline minus method, so the signs are reversed. Round directly from full precision when computing display labels. The original research tree's `paper3_assets/build_v2.py` is a historical asset builder with earlier numbering and cohorts. The public v28 mapping and plotting entry point are this README and `tools/plot_replication.py`. The bundled third-party utilities retain their upstream [license](LICENSE).
+
+[Aggregate plotting sources](plot_sources/README.md) include Figures 3(b), 5, and 6 and archived seed-level summaries for Tables 1, 4, 6, and 7.

@@ -18,6 +18,7 @@ COLORS = dict(zip(LABELS, ("#333333", "#CC79A7", "#009E73", "#E69F00", "#0072B2"
 NARROW_METHODS = {"fedavg": "FedAvg", "specres": "FedST-SpecRes", "dynspec": "FedST-DynSpecRes"}
 HORIZONS = (15, 30, 60)
 GROUPS = ("Overall", "Rich", "Scarce")
+PAPER_PANEL_A_LABELS = {"fedavg", "dynspec"}
 
 
 def read_rows(path):
@@ -101,15 +102,21 @@ def plot_horizons(horizons, output):
     save(fig, output, "fig2_horizon_scaling")
 
 
-def plot_wide(wide, output, labels):
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3), layout="constrained", sharey=True)
+def plot_wide(wide, output, label_mode):
+    paper = label_mode == "paper"
+    size = (10, 3.4) if paper else (8, 3)
+    fig, axes = plt.subplots(1, 2, figsize=size, layout="constrained", sharey=True)
     for panel, city, ax, data in zip("ab", CITIES, axes, wide):
         x = np.arange(3)
         width = .83 / len(data)
         for i, (method, (y, sd)) in enumerate(data.items()):
             bars = ax.bar(x + width * (i - (len(data) - 1) / 2), y, width, yerr=sd, capsize=2,
                           label=LABELS[method], color=COLORS[method])
-            if labels and method == "dynspec":
+            label_selected = (
+                (paper and (panel == "b" or method in PAPER_PANEL_A_LABELS))
+                or (label_mode == "dynspec" and method == "dynspec")
+            )
+            if label_selected:
                 ax.bar_label(bars, labels=[f"{value:.2f}" for value in y], padding=2, fontsize=7)
         ax.set(title=f"({panel}) {city} Wide-STGCN-LN", ylabel="TEST MAE", ylim=(0, 34))
         ax.set_xticks(x, ("Overall", "Rich", "3-day scarce"))
@@ -123,7 +130,11 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/figures")
     parser.add_argument("--frozen", type=Path,
                         help="Root of the optional frozen artifact containing research/PhD_Study3")
-    parser.add_argument("--labels", action="store_true", help="Write two-decimal DynSpecRes bar labels in Fig. 7")
+    labels = parser.add_mutually_exclusive_group()
+    labels.add_argument("--labels", dest="label_mode", action="store_const", const="dynspec",
+                        help="Write two-decimal DynSpecRes labels in Fig. 7")
+    labels.add_argument("--paper", dest="label_mode", action="store_const", const="paper",
+                        help="Use the 18 label positions shown in the manuscript's Fig. 7")
     args = parser.parse_args()
     try:
         horizons, wide = load_reported(ROOT / "reported_results")
@@ -141,7 +152,7 @@ def main():
     plt.rcParams.update({"pdf.fonttype": 42, "font.family": "DejaVu Serif", "font.size": 9,
                          "axes.spines.top": False, "axes.spines.right": False})
     plot_horizons(horizons, args.output)
-    plot_wide(wide, args.output, args.labels)
+    plot_wide(wide, args.output, args.label_mode)
 
 
 if __name__ == "__main__":
