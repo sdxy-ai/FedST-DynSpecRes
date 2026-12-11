@@ -6,7 +6,7 @@ The eleven files in `reported_results/` remain the frozen paper supplement.
 
 | File | Scope and archived source |
 | --- | --- |
-| `fig3b_seed73_region_groups.csv` | Ten narrow PeMS04+08 MAEs (seed 73, five methods by two history groups) from `fedst_traffic_final_test/table3.csv`. The display order is Local, FedAvg, SpecRes, DynSpecRes, CycleDynSpecRes (`cycle`), with rich then three-day within each method. |
+| `fig3b_seed73_region_groups.csv` | Ten narrow PeMS03+07 MAEs (seed 73, five methods by two history groups) from `fedst_traffic_final_test/table3.csv`. The display order is Local, FedAvg, SpecRes, DynSpecRes, CycleDynSpecRes (`cycle`), with rich then three-day within each method. |
 | `fig5_gate_response_components.csv` | 192 FP32 gate aggregates from `fedst_traffic_final_test/test_gate_diagnostics.csv`, restricted to the displayed DynSpecRes cohorts. Values are keyed by public dataset, anonymous region ordinal (0–3 within each dataset), history group, seed, block, and diffusion order. |
 | `fig6_dev_test_paired_differences.csv` | 198 comparisons from `fedst_traffic_final_test/table5_dev_test_direction.csv`. The 22 `metric=mae` rows give the plotted coordinates `dev_improvement` and `test_improvement` (baseline minus method). |
 | `test_metrics_by_seed.csv` | 54 frozen method/seed rows for Tables 1, 4, 6, and 7, plus one deterministic persistence reference with an empty seed. `district_1_mae` and `district_2_mae` follow the order in `city_pair`. |
