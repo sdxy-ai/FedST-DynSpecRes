@@ -1,75 +1,90 @@
 # FedST-DynSpecRes
 
-Experiment and analysis code for the manuscript. FedST-DynSpecRes predicts traffic flow on regional road graphs with a shared Chebyshev STGCN and a private rank-2 spatial residual. A sensor-average state at each hidden time step modulates its three Chebyshev terms. The static SpecRes variant uses the same residual with unit gates. Neither variant sends private parameters.
+Code and reported data for *Traffic-State-Gated Spectral Residuals for Personalized Federated Traffic Forecasting*. The shared Chebyshev STGCN forecasts traffic flow on regional road graphs. FedST-SpecRes adds a client-private rank-2 spatial residual with unit gates. FedST-DynSpecRes uses a sensor-average hidden state at each hidden time step to modulate the residual's three Chebyshev terms. Both methods send only shared parameters.
 
-## Reproduce the published results without training
+## Verify the reported results offline
 
-Use Python 3.9 or later on Linux or WSL. The published run used Python 3.9.25, PyTorch 2.8.0 with CUDA 12.8, NumPy 2.0.0, SciPy 1.13.1, Matplotlib 3.9.2 and an RTX 3060 Ti. Run these commands from the project root. The statistics and figure scripts use only CPU resources. Copy the frozen-evaluation artifact tree into frozen/ to run this section; it is separate from the Git source checkout. The retraining workflow below starts from the upstream PeMS files and does not require that tree.
+From the directory containing this README, use Python 3.9 or later.
 
-~~~bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install numpy==2.0.0 scipy==1.13.1 matplotlib==3.9.2
-python -B tools/replay_statistics.py --family all
+```sh
+python -B tools/check_reported.py
+```
+
+This standard-library check verifies the 11 files from Supplementary Data S1, 1,260 final Holm-adjusted comparisons, all 19 Table 3 rows, and all 30 Figure 7 means and labels. The published adjusted p-values below 0.001 are rendered as `<0.001` in the printed tables. The S1 raw probabilities and conservative underflow bounds retain their shipped precision. The reported-results check operates on published summaries. Per-window error series are used in the separate statistical workflow below.
+
+## Synthetic smoke test
+
+Use an existing PyTorch environment. This test uses synthetic CPU tensors and checks the model interfaces, shared/private state, and a synthetic optimizer step.
+
+```sh
+python -B reference/smoke_test.py
+```
+
+## Plot the published data panels on CPU
+
+With Matplotlib and NumPy installed, run:
+
+```sh
 python -B tools/plot_replication.py
-~~~
+```
 
-The first script reruns the original city-stratified Diebold?Mariano and Newey?West HAC calculation, the 2,000-replicate circular 288-step block bootstrap, and family-wise Holm correction. It uses the released per-client, per-window error series, checks their SHA256, and compares the recomputed estimates, confidence intervals and p-values against the archived CSV. Its default output is outputs/statistics. The figure script recreates the updated three-seed data panels in Figures 1 and 6, with sample standard deviations, under outputs/figures. The manuscript includes the original vector figures. The optional artifact tree is indexed by manuscript item below.
+Figure 2(a/b) uses S1 Tables 1 and 4, whose horizon means and sample SDs are supplied to three decimals. Figure 7(a/b) uses the full-precision S1 Figure 7 CSV, with sample SD error bars. Add `--labels` for directly rounded two-decimal DynSpecRes mean labels. The panel order is PeMS04 + PeMS08 and PeMS03 + PeMS07. The data-panel reproductions are written to `outputs/figures/fig2_horizon_scaling.{pdf,png}` and `outputs/figures/fig7_wide_backbone_scaling.{pdf,png}`.
 
-## Train and evaluate from the raw data
+For full-precision Figure 2 inputs, pass `--frozen /path/to/frozen` to the plot command. The path must contain `research/PhD_Study3/` with the Figure 2 archive files below. Figure 7 continues to use S1.
 
-Install the CUDA build of PyTorch for your driver, then the remaining dependencies. GNU timeouts and POSIX file locks in the launchers require Linux or WSL.
+## Replay statistics from archived error series on CPU
 
-~~~bash
+The optional `frozen/` directory contains per-client per-origin loss arrays, SHA-256 loss manifests and historical statistics. Obtain that directory separately. For a local copy at the project root:
+
+```sh
+python -B tools/replay_statistics.py --family all
+```
+
+For another location use `--frozen /path/to/frozen`. Default output is `outputs/statistics/`. Choose a fresh output directory on each replay. Replay checks the loss hashes, then runs the city-stratified Diebold–Mariano/Newey–West HAC tests and synchronized circular bootstrap with 2,000 draws and 288-origin blocks. It verifies archived point estimates, intervals, raw p-values and each **historical** stage's adjusted p-values. Historical replay families are kept under their original names.
+
+The final manuscript uses four separately corrected raw-p families. For Narrow use the 360 PeMS04 + PeMS08 rows in the `narrow` replay output and the 36 PeMS03 + PeMS07 three-seed rows in `narrow-cross-city`. Replace the original 36 single-seed rows before applying Holm once on all 396 raw `p_two_sided` values. Tuning uses 72 rows from `tuning`, Wide_0408 uses 720 from `wide-6arm`, and Wide_0307 uses 72 from `wide-cross-city`. Each uses its own raw `p_two_sided` values. The stage-by-stage `p_holm_global` columns belong to the archived stage comparisons. Match the replayed raw statistics and final adjustments to S1 with:
+
+```sh
+python -B tools/check_reported.py --replay-dir outputs/statistics
+```
+
+This comparison uses the replayed raw probabilities and preserves S1's archived display precision and underflow bounds.
+
+## Train and evaluate from public data
+
+The historical workflow requires Linux or WSL, GNU timeouts and POSIX file locks. The archived environment used Python 3.9.25, PyTorch 2.8.0/CUDA 12.8, NumPy 2.0.0, SciPy 1.13.1, Matplotlib 3.9.2 and an RTX 3060 Ti. Several launchers explicitly require a GeForce RTX 3060 Ti and some check BF16 support. The following GPU workflows are separate from the offline checks. Check intermediate stage completion and provenance requirements before launching dependent stages.
+
+```sh
 python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
 python -m pip install -r requirements.txt
-python -B reference/smoke_test.py
 python -B tools/prepare_data.py --download
-~~~
+```
 
-For offline setup, use **python -B tools/prepare_data.py --source-root /path/to/extracted_data** instead. Place the nine files in that source directory at the relative paths in [data_sources.json](data_sources.json). The setup script checks byte counts and SHA256. PeMS04 and PeMS08 come from ASTGCN. PeMS03 and PeMS07 come from the ASTGNN revision pinned in the data manifest. The raw data are obtained from the sources above. The scripts derive the METIS memberships, local weighted adjacencies and TRAIN normalization statistics from those files. An optional local frozen bundle can provide the archived partitions instead.
+For offline input staging, use `python -B tools/prepare_data.py --source-root /path/to/extracted_data` with the nine exact paths in [data_sources.json](data_sources.json). The preparer validates byte counts and SHA-256. ASTGCN provides PeMS04 and PeMS08. The pinned ASTGNN revision provides PeMS03 and PeMS07. Upstream terms apply. The preparer can stage archived METIS files from `frozen/`. Otherwise the data code derives partitions and normalization from the raw files.
 
-Each city contributes four disjoint local graphs. Edges that cross region boundaries are excluded from the model. The two data-rich clients per city use all available training history. The two cold-start clients use only the last 864 training steps. Chronological TRAIN/DEV/TEST splits are 60%/20%/20%. A window comprises 12 inputs and 12 future steps, all drawn from one split. Flow is channel 0, sampled every 5 minutes. Mean and standard deviation come from each client's available TRAIN segment.
+Each district uses four disjoint seed-73 METIS regions. Two regions use the full TRAIN split and two use its last 864 five-minute entries. Cross-region edges are excluded. Flow is channel 0, with chronological 60/20/20 TRAIN/DEV/TEST splits and complete 12-input/12-target windows. Each client's available TRAIN segment sets its normalization. Optimization seeds are 73, 74 and 75. The wide backbone uses logical batch size 1,024 with microbatch 512 on PeMS04 + PeMS08 and 128 on PeMS03 + PeMS07. Experiments use 50 rounds with two local epochs, L1 loss and persistent Adam (learning rate 0.003, weight decay 0.0001). The launchers preserve the baseline-specific schedules. A cohort selects the first round attaining minimum equal-client DEV MAE on the post-local-update, preaggregation snapshots. The historical DEV precision and selection rules apply to existing checkpoints; TEST inference is FP32. Overall metrics are equal-client averages in raw flow units. H3, H6 and H12 correspond to 15, 30 and 60 minutes.
 
-Run the following from the project root after extracting the source package. Run these commands in sequence. Each command writes its own outputs beside its launch script in research/PhD_Study3. Check that the training cohorts have completed 50 rounds before continuing. The multi-seed parent cohorts share the same seed-73 partition. Optimization seeds are 73, 74 and 75.
+Historical entry points are listed in [the workflow notes](reference/README.md). They receive generated inputs in their original research directories. The full archived sequence also requires preceding checkpoints, tables, continuation records, provenance and statistics, some of which are supplied only by the original archived run tree. In particular, the Cycle continuation and the PeMS03 + PeMS07 three-seed GPU preflight require their audited parent artifacts. Recreated training may produce different floating-point trajectories. Resume only from outputs generated with the same source tree. Where supported, `FEDST_TIME_LIMIT` sets a stage's wall-clock budget.
 
-~~~bash
-export PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=0
-S=research/PhD_Study3
-python -B "$S/fedst_traffic_v1/run.py"
-python -B "$S/fedst_traffic_v2/run.py"
-python -B "$S/fedst_traffic_v3/run.py"
-python -B "$S/fedst_traffic_v4_full/run.py"
-FEDST_TIME_LIMIT=3650 python -B "$S/fedst_traffic_v5_pems0307/run.py"
-python -B "$S/fedst_traffic_v6_cycle_gate/run.py"
-python -B "$S/fedst_traffic_final_test/run.py"
-python -B "$S/fedst_traffic_v7_q2_baselines_sig/run.py"
-FEDST_TIME_LIMIT=3100 python -B "$S/fedst_traffic_v8_wide_backbone/run.py"
-python -B "$S/fedst_traffic_v9_eaai_overnight/run.py" --supervise
-python -B "$S/pems0307_3seed_completion/run.py" --preflight
-python -B "$S/pems0307_3seed_completion/run.py"
-~~~
+## Manuscript cross-reference
 
-Training uses L1 loss, 50 communication rounds, two local epochs, logical batch 1,024 and persistent Adam (learning rate 0.003, weight decay 0.0001). The wide backbone uses microbatch 512 on PeMS04+08 and 128 on PeMS03+07. The individual historical protocols describe any baseline-specific updates. For continuation, pass --resume to the v4_full, v5, Cycle, v9 supervisor or PeMS03+07 launch entry point that owns the existing checkpoint. Keep the same source tree and runtime environment. Use FEDST_TIME_LIMIT to increase a supported stage's wall-clock budget on slower hardware. Fresh training can yield different floating-point trajectories.
+Historical paths are relative to `research/PhD_Study3/` in a run tree, or that same subtree under `frozen/` for a separate archive.
 
-Each run selects the first round with minimum 8-client mean DEV MAE under that cohort's selection protocol. Historical checkpoints retain historical DEV precision and round choices. Newer cohorts use FP32 DEV selection. TEST replay is pure FP32 after selection is frozen. Overall MAE, RMSE and H3/H6/H12 are eight-client macro-averages in raw flow units. Rich and scarce MAE each average four client scores. H3/H6/H12 are pointwise forecast horizons. The PeMS03+07 results use retraining within the new city pair.
+| Manuscript item | Data or implementation |
+|---|---|
+| Figure 1 | Architecture schematic. A and B label highway districts. The model is in `reference/src/`. |
+| Table 1, Figure 2(a) | `reported_results/Table_1.csv`; `fedst_traffic_final_test/table1_core_3seed.csv` |
+| Table 2 | `reported_results/Table_2.csv`; `fedst_traffic_v7_q2_baselines_sig/expanded_test_table.csv` |
+| Figure 3(a/b) | Seed-73 rich and three-day MAE in `fedst_traffic_final_test/table2.csv` and `fedst_traffic_final_test/table3.csv` |
+| Figure 4 | Seed-73 private-parameter frontier in `fedst_traffic_v7_q2_baselines_sig/expanded_test_table.csv` |
+| Table 3 | `reported_results/Table_3.csv`; `table3_row` in `reported_results/Paired_tests.csv` maps all selected contrasts to the four final families |
+| Table 4, Figure 2(b) | `reported_results/Table_4.csv`; `pems0307_3seed_completion/stage1_narrow_pems0307_3seed.csv` |
+| Table 5 | `reported_results/Table_5.csv`; matched v2 SpecRes and DualRes cohorts in `fedst_traffic_final_test/table4_dual_ablation.csv` |
+| Figure 5 | Gate response by TRAIN flow quartile in `fedst_traffic_final_test/test_gate_diagnostics.csv` |
+| Figure 6 | Paired DEV/TEST agreement in `fedst_traffic_final_test/table5_dev_test_direction.csv` |
+| Table 6, Figure 7(a) | `reported_results/Table_6.csv`; `fedst_traffic_v9_eaai_overnight/wide_6arm_3seed_table.csv` and `wide_6arm_3seed_raw.csv` |
+| Table 7, Figure 7(b) | `reported_results/Table_7.csv`; `pems0307_3seed_completion/stage2_wide_pems0307_3seed.csv` |
+| Table A.1 | Manuscript baseline implementation settings. |
+| Table A.2 | `reported_results/Table_A2.csv`; `fedst_traffic_v9_eaai_overnight/p2_tuning_summary.csv` and `p2_test_table.csv` |
 
-## Experiment artifacts
-
-The paths below identify the tables and statistics produced by the linked experiment source directories. In the archived artifact tree, they are relative to frozen/research/PhD_Study3/. Recomputed runs write to the corresponding experiment folder in the source checkout.
-
-| Manuscript item | Experiment | Frozen result |
-|---|---|---|
-| Table 1, Fig. 1(a) | Narrow PeMS04+08, three seeds, v1?v4_full and frozen TEST | `fedst_traffic_final_test/table1_core_3seed.csv`, `fedst_traffic_final_test/test_metrics.csv` |
-| Table 2, Figs. 2?3 | Narrow seed-73 baselines and uplink, with the frozen cross-city comparison for Fig. 2(b) | `fedst_traffic_v7_q2_baselines_sig/expanded_test_table.csv`, `fedst_traffic_final_test/table3.csv` |
-| Table 3 | City-stratified tests with paired day-block confidence intervals | `fedst_traffic_v7_q2_baselines_sig/statistics.csv`, `fedst_traffic_v9_eaai_overnight/wide_6arm_3seed_stats.csv`, `pems0307_3seed_completion/stats_pems0307_3seed.csv` |
-| Table 4, Fig. 1(b) | Narrow PeMS03+07, three seeds, including Cycle | `pems0307_3seed_completion/stage1_narrow_pems0307_3seed.csv` |
-| Table 5 | Temporal FiLM versus its matched v2 SpecRes reference, seeds 74/75 | `fedst_traffic_final_test/table4_dual_ablation.csv` |
-| Figs. 4?5 | TEST response at TRAIN flow quartiles and paired DEV/TEST directions | `fedst_traffic_final_test/test_gate_diagnostics.csv`, `fedst_traffic_final_test/table5_dev_test_direction.csv` |
-| Table 6, Fig. 6(a) | Wide-STGCN-LN, PeMS04+08, six arms, three seeds | `fedst_traffic_v9_eaai_overnight/wide_6arm_3seed_table.csv`, `fedst_traffic_v9_eaai_overnight/wide_6arm_3seed_raw.csv` |
-| Table 7, Fig. 6(b) | Wide-STGCN-LN, PeMS03+07, four arms, three seeds | `pems0307_3seed_completion/stage2_wide_pems0307_3seed.csv` |
-| Tables A.1?A.2 | Baseline implementation details and DEV grid search | Manuscript Table A.1, `fedst_traffic_v9_eaai_overnight/p2_tuning_summary.csv`, `fedst_traffic_v9_eaai_overnight/p2_test_table.csv` |
-
-The SpecRes rows in Table 5 use the v2 DualRes cohort. The core three-seed rows in Table 1 use the v3 and v4_full DynSpecRes cohorts. Format numbers directly from the full-precision CSVs to avoid double rounding.
-
-The [reference](reference) directory contains the compact model implementation and synthetic smoke test. The historical runners retain the full baseline, evaluation and aggregation code. The bundled utilities retain their upstream [license](LICENSE). Use the dataset terms at the source repositories for the raw PeMS files.
+For three-day PeMS03 + PeMS07 clients, dynamic minus static MAE is +0.493 on the narrow backbone and −0.651 on the wide backbone. Table 3 uses baseline minus method, so the signs are reversed. Round directly from full precision when computing display labels. The bundled third-party utilities retain their upstream [license](LICENSE).

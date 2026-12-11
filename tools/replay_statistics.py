@@ -1,4 +1,4 @@
-"""Recompute paper statistics from the frozen client loss series."""
+"""Recompute historical stage statistics from frozen client loss series."""
 import argparse
 import csv
 import hashlib
@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "research/PhD_Study3"
-FROZEN = ROOT / "frozen/research/PhD_Study3"
+FROZEN = ROOT / "frozen"
+SUBTREE = Path("research/PhD_Study3")
 V7 = "fedst_traffic_v7_q2_baselines_sig"
 V8 = "fedst_traffic_v8_wide_backbone"
 V9 = "fedst_traffic_v9_eaai_overnight"
@@ -45,13 +46,35 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def replay(folder, source, dest):
-    dest.mkdir(exist_ok=False, parents=True)
-    manifest = rows(FROZEN / folder / "loss_manifest.csv")
+def loss_path(frozen, declared):
+    name = Path(declared)
+    if not name.parts or name.is_absolute() or ".." in name.parts or name.parts[0] != "frozen":
+        raise ValueError(f"Invalid frozen-relative loss reference: {declared}")
+    root = frozen.resolve()
+    path = (root / Path(*name.parts[1:])).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"Loss reference leaves the frozen tree: {declared}")
+    return path
+
+
+def input_files(frozen, folder):
+    source = frozen / SUBTREE / folder
+    required = [source / "loss_manifest.csv", source / "statistics.csv"]
+    for path in required:
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing frozen replay input: {path}")
+    manifest = rows(required[0])
     for entry in manifest:
-        entry["loss_file"] = str(ROOT / entry["loss_file"])
+        p = loss_path(frozen, entry["loss_file"])
+        if not p.is_file():
+            raise FileNotFoundError(f"Missing frozen per-origin loss array: {p}")
+        entry["loss_file"] = str(p)
+    return manifest, rows(required[1])
+
+
+def replay(source, dest, manifest, expected):
+    dest.mkdir(exist_ok=False, parents=True)
     write(dest / "loss_manifest.csv", manifest)
-    expected = rows(FROZEN / folder / "statistics.csv")
     engine_io = SimpleNamespace(
         HERE=dest,
         rows=lambda path: rows(Path(path)),
@@ -93,13 +116,22 @@ def replay(folder, source, dest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/statistics")
+    parser.add_argument("--frozen", type=Path, default=FROZEN,
+                        help="Directory containing research/PhD_Study3 and archived loss files")
     parser.add_argument("--family", choices=(*FAMILIES, "all"), default="all")
     args = parser.parse_args()
-    if not FROZEN.is_dir():
-        parser.error("Place the frozen result artifact in frozen/ before replaying statistics.")
     series = FAMILIES if args.family == "all" else (args.family,)
+    required = {}
     for name in series:
-        result = replay(*FAMILIES[name], args.output / name)
+        folder, source = FAMILIES[name]
+        try:
+            required[name] = (source, *input_files(args.frozen, folder))
+        except (FileNotFoundError, ValueError) as exc:
+            parser.error(str(exc))
+        if (args.output / name).exists():
+            parser.error(f"Choose a fresh output directory; already present: {args.output / name}")
+    for name, (source, manifest, expected) in required.items():
+        result = replay(source, args.output / name, manifest, expected)
         print(name, json.dumps(result))
 
 
